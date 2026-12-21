@@ -55,6 +55,16 @@ html.bog-sheet-locked .screen__body { overflow: hidden; }
 .screen.is-pop-under::after { content: ""; position: absolute; inset: 0; z-index: 10; pointer-events: none; background: var(--support-overlay-canvas); opacity: 0; animation: popDim .38s cubic-bezier(.32, .72, 0, 1) both; }
 @media (prefers-reduced-motion: reduce) { .screen.is-push-in, .screen.is-push-under, .screen.is-push-under::after, .screen.is-pop-out, .screen.is-pop-under, .screen.is-pop-under::after { animation-duration: .01s; } }
 .screen.is-fade-in { animation: fadeIn .18s ease both; }
+/* B: switching tabs slides both screens together, in the direction of the tab tapped */
+@keyframes tabInR  { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes tabInL  { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes tabOutL { from { transform: none; } to { transform: translateX(-100%); } }
+@keyframes tabOutR { from { transform: none; } to { transform: translateX(100%); } }
+.screen.is-tab-in-r  { animation: tabInR .38s cubic-bezier(.32, .72, 0, 1) both; z-index: 2; }
+.screen.is-tab-in-l  { animation: tabInL .38s cubic-bezier(.32, .72, 0, 1) both; z-index: 2; }
+.screen.is-tab-out-l { animation: tabOutL .38s cubic-bezier(.32, .72, 0, 1) both; }
+.screen.is-tab-out-r { animation: tabOutR .38s cubic-bezier(.32, .72, 0, 1) both; }
+@media (prefers-reduced-motion: reduce) { .screen.is-tab-in-r, .screen.is-tab-in-l, .screen.is-tab-out-l, .screen.is-tab-out-r { animation-duration: .01s; } }
 
 /* Tab bars float over the bottom of the screen */
 .tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; transition: transform .34s cubic-bezier(.2, 0, 0, 1), opacity .24s ease; }

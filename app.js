@@ -99,12 +99,41 @@
     $("tabbar-invest").classList.remove("is-instant");
   }
 
-  function show(id, how) {
+  // B: tab order, so switching tabs slides the way the tab bar reads (left → right)
+  var TAB_ORDER = { global: ["home", "my-space", "payments", "offers", "hub"], invest: ["inv-portfolio", "inv-discover", "inv-trade"] };
+  var SCREEN_ANIM = ["is-push-in", "is-push-under", "is-pop-out", "is-pop-under", "is-fade-in",
+              "is-tab-in-r", "is-tab-in-l", "is-tab-out-l", "is-tab-out-r"];
+  function tabIndex(el) {
+    var mode = el.dataset.mode, list = TAB_ORDER[mode];
+    if (!list) return null;
+    // a page pushed under a main tab (the Investments page) counts as that tab
+    var tab = mode === "global" && !ORIGIN[el.id] && $(stack[0]) ? $(stack[0]).dataset.tab : el.dataset.tab;
+    var i = list.indexOf(tab);
+    return i < 0 ? null : mode + i;
+  }
+  function tabDir(from, to) {
+    var a = tabIndex(from), b = tabIndex(to);
+    if (a === null || b === null || a[0] !== b[0] || a === b) return 0;
+    return +b.slice(-1) > +a.slice(-1) ? 1 : -1;
+  }
+
+  function show(id, how, dir) {
     var from = $(current()), to = $(id);
     if (!to || from === to) return;
     to.hidden = false;
-    to.classList.remove("is-push-in", "is-push-under", "is-pop-out", "is-pop-under", "is-fade-in");
-    if (how === "push") {
+    // clear what earlier transitions left behind: a stale class (e.g. is-fade-in) would override the next slide
+    to.classList.remove.apply(to.classList, SCREEN_ANIM);
+    from.classList.remove.apply(from.classList, SCREEN_ANIM);
+    if (how === "tab") {
+      dir = dir || tabDir(from, to);
+      if (dir) how = "slide";
+    }
+    if (how === "slide") {
+      // switching tabs: both screens slide together, the new one from the side of the tab you tapped
+      to.classList.add(dir > 0 ? "is-tab-in-r" : "is-tab-in-l");
+      from.classList.add(dir > 0 ? "is-tab-out-l" : "is-tab-out-r");
+      setTimeout(function () { to.classList.remove("is-tab-in-r", "is-tab-in-l"); from.classList.remove("is-tab-out-l", "is-tab-out-r"); from.hidden = true; }, 400);
+    } else if (how === "push") {
       // native push: the current screen drifts left and dims under the incoming one
       to.classList.add("is-push-in");
       from.classList.add("is-push-under");
@@ -117,6 +146,7 @@
       setTimeout(function () { from.classList.remove("is-pop-out"); from.style.zIndex = ""; from.hidden = true; to.classList.remove("is-pop-under"); }, 400);
     } else {
       to.classList.add("is-fade-in");
+      setTimeout(function () { to.classList.remove("is-fade-in"); }, 200);
       from.hidden = true;
     }
     var body = to.querySelector(".screen__body");
@@ -249,7 +279,8 @@
     show(id, "tab"); stack[stack.length - 1] = id;
   }
   function goHome() {
-    show("dashboard", "tab"); stack = ["dashboard"];
+    // B: Home sits left of the Investments tabs, so it slides in from the left
+    show("dashboard", "slide", -1); stack = ["dashboard"];
   }
 
   document.addEventListener("click", function (e) {
