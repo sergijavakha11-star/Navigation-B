@@ -326,3 +326,6 @@ html.bog-sheet-locked .screen__body { overflow: hidden; }
 .kc__chart[data-scrubbing] .kc__extremes { opacity: 0; }
 /* the range row now follows the chart directly */
 .kc__range-row { margin-top: var(--spacing-padding-medium); }
+
+/* Payments (GEL) page: contacts use the user icon from Figma */
+#payments .bog-avatar[data-type="icon"]::before { -webkit-mask-image: url(assets/icons/user-16.svg); mask-image: url(assets/icons/user-16.svg); }
