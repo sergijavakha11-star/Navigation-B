@@ -1,0 +1,318 @@
+/* Prototype layout only — components come from bog-ui. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--layer-layer-02); }
+.stage { position: fixed; inset: 0; display: grid; place-items: center; }
+
+.phone {
+  position: relative;
+  width: 375px;
+  height: 812px;
+  border-radius: 44px;
+  background: var(--layer-layer-01);
+  box-shadow: 0 0 0 10px var(--layer-layer-03, #1b1c1d), 0 30px 80px rgba(0, 0, 0, .25);
+  overflow: hidden;
+  overflow: clip; /* never scrolls itself, even when a focused element is scrolled into view */
+  transform: translateZ(0); /* Bottom Sheets (position: fixed) stay inside the phone */
+}
+@media (max-width: 500px), (max-height: 760px) and (max-width: 900px) {
+  .stage { place-items: stretch; }
+  .phone { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+  .bog-statusbar { display: none; }
+}
+
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--layer-layer-01); }
+.screen[hidden] { display: none; }
+.screen__body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-gap-large, 24px);
+  padding: var(--spacing-padding-default) var(--spacing-padding-default) 140px;
+  scrollbar-width: none;
+}
+.screen__body::-webkit-scrollbar { display: none; }
+.screen__body > .bog-section-page { padding: 0; }
+html.bog-sheet-locked .screen__body { overflow: hidden; }
+
+/* Push / pop between screens */
+@keyframes pushIn  { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes popOut  { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+/* Forward = native iOS push (mirror of the pop below): the new screen slides in from the right with its
+   edge shadow, the current one drifts 30% left underneath and dims slightly. */
+@keyframes pushUnder { from { transform: none; } to { transform: translateX(-30%); } }
+@keyframes pushDim   { from { opacity: 0; } to { opacity: .12; } }
+.screen.is-push-in { animation: pushIn .38s cubic-bezier(.32, .72, 0, 1) both; z-index: 2; box-shadow: -8px 0 24px rgba(0, 0, 0, .08); }
+.screen.is-push-under { animation: pushUnder .38s cubic-bezier(.32, .72, 0, 1) both; }
+.screen.is-push-under::after { content: ""; position: absolute; inset: 0; z-index: 10; pointer-events: none; background: var(--support-overlay-canvas); opacity: 0; animation: pushDim .38s cubic-bezier(.32, .72, 0, 1) both; }
+/* Back = native iOS pop: the top screen slides off to the right with its edge shadow, the screen
+   underneath comes in from -30% (parallax) while a light dim on it fades out. One easing for both. */
+@keyframes popUnder { from { transform: translateX(-30%); } to { transform: none; } }
+@keyframes popDim   { from { opacity: .12; } to { opacity: 0; } }
+.screen.is-pop-out { animation: popOut .38s cubic-bezier(.32, .72, 0, 1) both; z-index: 2; box-shadow: -8px 0 24px rgba(0, 0, 0, .08); }
+.screen.is-pop-under { animation: popUnder .38s cubic-bezier(.32, .72, 0, 1) both; }
+.screen.is-pop-under::after { content: ""; position: absolute; inset: 0; z-index: 10; pointer-events: none; background: var(--support-overlay-canvas); opacity: 0; animation: popDim .38s cubic-bezier(.32, .72, 0, 1) both; }
+@media (prefers-reduced-motion: reduce) { .screen.is-push-in, .screen.is-push-under, .screen.is-push-under::after, .screen.is-pop-out, .screen.is-pop-under, .screen.is-pop-under::after { animation-duration: .01s; } }
+.screen.is-fade-in { animation: fadeIn .18s ease both; }
+
+/* Tab bars float over the bottom of the screen */
+.tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; transition: transform .34s cubic-bezier(.2, 0, 0, 1), opacity .24s ease; }
+.tabbar[hidden] { display: block; visibility: hidden; opacity: 0; transform: translateY(110%); pointer-events: none; }
+.phone[data-mode="global"] #tabbar-invest,
+.phone[data-mode="invest"] #tabbar-global { transition-duration: .2s; }
+
+/* Investments tab bar: Home is its own circle, then the three Investments pages.
+   Library gap: Tab Bar has no "separated Home + group" variant and no Investments icons. */
+.invest-tabbar { display: flex; align-items: flex-start; gap: var(--spacing-padding-default); padding-left: var(--spacing-padding-large); padding-right: var(--spacing-padding-large); }
+.invest-tabbar__home { flex: none; width: 50px; height: 50px; padding: 0; }
+/* B: the circle is a labelled Home tab item (Figma "Home (გამოყოფილი)" — icon + «მთავარი»), same padding as the other items */
+.invest-tabbar__home .bog-tabbar__item { box-sizing: border-box; height: 50px; margin: 0; padding: 6px 3px 7px; }
+.invest-tabbar__tabs { flex: 1; min-width: 0; }
+
+/* Investments tab icons: fixed rules (urls resolve against this file, i.e. the prototype root).
+   Not set from JS: Safari doesn't repaint a ::before mask changed by script until something else changes. */
+#tabbar-invest .bog-tabbar__item::before { -webkit-mask-size: contain; mask-size: contain; -webkit-mask-position: center; mask-position: center; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+#tabbar-invest .bog-tabbar__item[data-page="inv-home"]::before { -webkit-mask-image: url(assets/icons/home-24.svg); mask-image: url(assets/icons/home-24.svg); }
+/* v2: the separated first action shows the page you came from (Home / My Space / Hub) */
+#tabbar-invest[data-origin="my-space"] .bog-tabbar__item[data-page="inv-home"]::before { -webkit-mask-image: var(--bog-i-tabbar-products); mask-image: var(--bog-i-tabbar-products); }
+#tabbar-invest[data-origin="payments"] .bog-tabbar__item[data-page="inv-home"]::before { -webkit-mask-image: var(--bog-i-tabbar-payment); mask-image: var(--bog-i-tabbar-payment); }
+#tabbar-invest[data-origin="hub"] .bog-tabbar__item[data-page="inv-home"]::before { -webkit-mask-image: var(--bog-i-tabbar-dashboard); mask-image: var(--bog-i-tabbar-dashboard); }
+#tabbar-invest .bog-tabbar__item[data-page="inv-portfolio"]::before { -webkit-mask-image: url(assets/icons/portfolio-24.svg); mask-image: url(assets/icons/portfolio-24.svg); }
+#tabbar-invest .bog-tabbar__item[data-page="inv-portfolio"][aria-current="page"]::before { -webkit-mask-image: url(assets/icons/portfolio-24-fill.svg); mask-image: url(assets/icons/portfolio-24-fill.svg); }
+#tabbar-invest .bog-tabbar__item[data-page="inv-discover"]::before { -webkit-mask-image: url(assets/icons/compass-24.svg); mask-image: url(assets/icons/compass-24.svg); }
+#tabbar-invest .bog-tabbar__item[data-page="inv-discover"][aria-current="page"]::before { -webkit-mask-image: url(assets/icons/compass-24-fill.svg); mask-image: url(assets/icons/compass-24-fill.svg); }
+/* Operations: BOG Icon «Transaction history» (has Outline + Fill, unlike Bank statement) */
+#tabbar-invest .bog-tabbar__item[data-page="inv-trade"]::before { -webkit-mask-image: url(assets/icons/transaction-history-24.svg); mask-image: url(assets/icons/transaction-history-24.svg); }
+#tabbar-invest .bog-tabbar__item[data-page="inv-trade"][aria-current="page"]::before { -webkit-mask-image: url(assets/icons/transaction-history-24-fill.svg); mask-image: url(assets/icons/transaction-history-24-fill.svg); }
+
+/* price up / down arrows under the amount: fixed rules, not the runtime icon lookup */
+.bog-icon[data-icon="price-up-12"] { -webkit-mask-image: var(--bog-i-price-up-12); mask-image: var(--bog-i-price-up-12); }
+.bog-icon[data-icon="price-down-12"] { -webkit-mask-image: var(--bog-i-price-down-12); mask-image: var(--bog-i-price-down-12); }
+
+/* Investment context page */
+.total { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-gap-small, 8px); padding: var(--spacing-padding-large) 0 var(--spacing-padding-default); }
+.total__label { color: var(--text-secondary); font: var(--font-weight-regular, 400) 14px/20px var(--font-family-bog); }
+.product-cards { display: flex; flex-direction: column; gap: var(--spacing-gap-medium, 12px); }
+
+/* Portfolio overview */
+.overview { display: flex; flex-direction: column; gap: var(--spacing-gap-x-small); }
+/* overview → first section = Spacing/section-gap (32): body gap 24 + 8 */
+.overview + .bog-section-page { margin-top: var(--spacing-padding-small); }
+.change { display: flex; align-items: center; gap: 4px; font: 500 14px/20px var(--font-family-bog); }
+.change[data-trend="positive"] { color: var(--text-success); }
+.change[data-trend="negative"] { color: var(--text-error); }
+.change__when { color: var(--text-secondary); font-weight: 400; }
+.btn-row { display: flex; gap: var(--spacing-button-gap); margin-top: calc(var(--spacing-gap-large) + var(--spacing-gap-x-small)); }
+
+.tools-row { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-gap-medium); margin-bottom: var(--spacing-gap-x-small); }
+/* Figma 01: the 24 სთ / სულ control is a fixed 129px on the left, sort button on the right */
+.tools-row > .bog-segmented { flex: none; width: 129px; }
+.trend { display: inline-flex; align-items: center; gap: 2px; }
+.trend::before { content: ""; width: 12px; height: 12px; background: currentColor; -webkit-mask: var(--_i) center / contain no-repeat; mask: var(--_i) center / contain no-repeat; }
+.trend[data-trend="positive"] { color: var(--text-success); --_i: var(--bog-i-price-up-12); }
+.trend[data-trend="negative"] { color: var(--text-error);   --_i: var(--bog-i-price-down-12); }
+
+/* Horizontal card rows use the Figma card widths (200 / 214) instead of the 343 default */
+.bog-action-card-group.cards-row[data-horizontal] > .bog-action-card { flex: 0 0 var(--card-w); width: var(--card-w); min-width: 0; }
+.bog-section__content > * + * { margin-top: var(--spacing-gap-medium, 12px); }
+.bog-section__title .bog-tooltip { vertical-align: middle; }
+
+/* ==========================================================================
+   Full-fidelity global screens (Dashboard / Hub / Products)
+   Pieces marked "gap" have no bog-ui component yet — layout only, tokens only.
+   ========================================================================== */
+/* Figma's dashboard widgets are outlined, not shadowed (gap: Widget outline variant) */
+#dashboard .bog-widget { box-shadow: none; border: var(--border-width-default, 1px) solid var(--border-border-01); border-radius: var(--radius-default); }
+.screen__body--flush { padding-left: 0; padding-right: 0; }
+.screen__body--flush > .bog-section-page { padding: 0 var(--spacing-padding-default); }
+.pad { padding: 0 var(--spacing-padding-default); }
+
+/* gap: Story Cover */
+.stories { flex: none; display: flex; gap: var(--spacing-gap-small); overflow-x: auto; padding: 0 var(--spacing-padding-default) var(--spacing-padding-default); scrollbar-width: none; }
+.stories::-webkit-scrollbar { display: none; }
+.story { flex: none; width: 100px; height: 112px; box-sizing: border-box; padding: 4px; border: 2px solid var(--border-selected); border-radius: 20px; }
+.story img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+
+.available { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--spacing-padding-default) var(--spacing-padding-small); }
+.available__text { display: flex; flex-direction: column; }
+.available__label { font: var(--body-medium-weight) var(--body-medium-size)/var(--body-medium-line-height) var(--font-family-bog); color: var(--text-secondary); }
+.available__value { font: var(--body-medium-bold-weight) var(--body-large-size)/var(--body-large-line-height) var(--font-family-bog); color: var(--text-primary); }
+
+/* gap: Dashboard account hero */
+.account-card { display: flex; flex-direction: column; gap: var(--spacing-gap-small); padding: var(--spacing-padding-default); border-radius: 24px; background: var(--card-background-blue); cursor: pointer; }
+.account-card__head { display: flex; align-items: center; justify-content: space-between; }
+.account-card__brand { height: 16px; align-self: flex-start; }
+.account-card__title { font: var(--label-small-weight) var(--label-small-size)/var(--label-small-line-height) var(--font-family-bog); color: var(--text-primary); }
+.hero-actions { flex: none; margin: var(--spacing-padding-default) var(--spacing-padding-default) var(--spacing-padding-large); }
+.pad { flex: none; }
+.hero-actions .bog-action-item { --_circle: var(--button-secondary-default); --_circle-pressed: var(--button-secondary-pressed); --_icon: var(--icon-accent); }
+
+.upcoming { display: flex; align-items: center; justify-content: space-between; }
+.upcoming .bog-avatar-group > * + * { margin-left: -12px; }
+.upcoming .bog-icon-holder { background: var(--layer-layer-01); }
+.upcoming__amount { font: var(--title-medium-weight) 20px/28px var(--font-family-bog); color: var(--text-primary); }
+
+/* gap: Investment Widget */
+.invest-widget { cursor: pointer; }
+.invest-widget .bog-widget__content { gap: var(--spacing-gap-large); }
+.invest-widget__amount { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-gap-x-small); }
+.invest-widget__value { font: var(--heading-small-weight) var(--heading-small-size)/var(--heading-small-line-height) var(--font-family-bog); color: var(--text-primary); }
+.stock-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-gap-small); }
+.stock-tile { display: flex; align-items: center; gap: var(--spacing-gap-small); padding: var(--spacing-padding-small); border-radius: var(--radius-medium); background: var(--layer-layer-03); }
+.stock-tile__text { display: flex; flex-direction: column; }
+.stock-tile__ticker { font: var(--label-small-weight) var(--label-small-size)/var(--label-small-line-height) var(--font-family-bog); color: var(--text-primary); }
+.stock-tile .trend, .invest-widget__amount .trend { font: var(--label-small-weight) var(--label-small-size)/var(--label-small-line-height) var(--font-family-bog); }
+
+/* gap: Text Image Card (offer) */
+.offer-row { display: flex; gap: var(--spacing-gap-small); overflow-x: auto; margin: 0 calc(-1 * var(--spacing-padding-default)); padding: 0 var(--spacing-padding-default); scrollbar-width: none; }
+.offer-row::-webkit-scrollbar { display: none; }
+.offer-card { flex: none; width: 196px; min-height: 176px; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--spacing-gap-small); padding: var(--spacing-padding-medium) var(--spacing-padding-default); border-radius: var(--radius-default); background: var(--layer-layer-02); color: var(--text-primary); text-decoration: none; font-family: var(--font-family-bog); }
+.offer-card__head { display: flex; justify-content: space-between; align-items: flex-start; }
+.offer-card .bog-illustration { --s: 56px; width: 75px; }
+.offer-card__close { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--button-secondary-grey-default); color: var(--icon-secondary); }
+.offer-card__close .bog-icon { width: 10px; height: 10px; }
+.offer-card__text { font: var(--body-medium-weight) var(--body-medium-size)/var(--body-medium-line-height) var(--font-family-bog); }
+.offer-card__link { font: var(--label-medium-weight) var(--label-medium-size)/var(--label-medium-line-height) var(--font-family-bog); color: var(--text-accent); }
+.offer-card__caption { font: var(--body-small-weight) var(--body-small-size)/var(--body-small-line-height) var(--font-family-bog); color: var(--text-secondary); }
+.offer-card__amount { margin-top: auto; font: var(--subtitle-medium-weight) var(--subtitle-medium-size)/var(--subtitle-medium-line-height) var(--font-family-bog); }
+
+/* gap: Page Description */
+.page-desc { display: flex; justify-content: center; }
+
+/* Hub */
+.profile-card .bog-action-card__extra { margin-top: 4px; }
+.card-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-gap-small); }
+.hub-grid { display: flex; flex-direction: column; gap: var(--spacing-gap-large); }
+.hub-grid > * + * { margin-top: 0; }
+.hub-grid .bog-action-items { justify-content: space-between; }
+
+/* Investments detail fixes */
+.gain, .bog-action-card__text.gain { color: var(--text-success); }
+.avatar-mark { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--layer-layer-05); box-shadow: 0 0 0 1px var(--border-inverse-primary); }
+.avatar-mark .bog-icon { width: 10px; height: 10px; }
+.bog-avatar > .bog-icon { width: 24px; height: 24px; }
+.bog-avatar[data-size="32"] > .bog-icon { width: 16px; height: 16px; }
+
+/* Operations: the "no auto-tasks" state (?auto=off) swaps these; components set their own display */
+[data-auto][hidden] { display: none !important; }
+
+/* v2: tapping the separated action expands the main tab bar over the Investments one */
+.tabbar.is-instant { transition: none; }
+#tabbar-global.is-expanded { z-index: 6; }
+
+/* v2: transfer flow screens have no tab bar; the sticky bar sits at the bottom */
+.screen[data-mode="flow"] .screen__body { padding-bottom: var(--spacing-padding-default); }
+#pay-done > .bog-result-page { flex: 1; }
+
+/* v2: main tab bar icons as fixed rules (Safari doesn't redraw a ::before mask that comes through a changed custom property) */
+#tabbar-global .bog-tabbar__item[data-page="home"]::before { -webkit-mask-image: var(--bog-i-tabbar-home); mask-image: var(--bog-i-tabbar-home); }
+#tabbar-global .bog-tabbar__item[data-page="home"][aria-current="page"]::before { -webkit-mask-image: var(--bog-i-tabbar-home-fill); mask-image: var(--bog-i-tabbar-home-fill); }
+#tabbar-global .bog-tabbar__item[data-page="my-space"]::before { -webkit-mask-image: var(--bog-i-tabbar-products); mask-image: var(--bog-i-tabbar-products); }
+#tabbar-global .bog-tabbar__item[data-page="my-space"][aria-current="page"]::before { -webkit-mask-image: var(--bog-i-tabbar-products-fill); mask-image: var(--bog-i-tabbar-products-fill); }
+#tabbar-global .bog-tabbar__item[data-page="payments"]::before { -webkit-mask-image: var(--bog-i-tabbar-payment); mask-image: var(--bog-i-tabbar-payment); }
+#tabbar-global .bog-tabbar__item[data-page="payments"][aria-current="page"]::before { -webkit-mask-image: var(--bog-i-tabbar-payment); mask-image: var(--bog-i-tabbar-payment); }
+#tabbar-global .bog-tabbar__item[data-page="offers"]::before { -webkit-mask-image: var(--bog-i-tabbar-offer); mask-image: var(--bog-i-tabbar-offer); }
+#tabbar-global .bog-tabbar__item[data-page="offers"][aria-current="page"]::before { -webkit-mask-image: var(--bog-i-tabbar-offer-fill); mask-image: var(--bog-i-tabbar-offer-fill); }
+#tabbar-global .bog-tabbar__item[data-page="hub"]::before { -webkit-mask-image: var(--bog-i-tabbar-dashboard); mask-image: var(--bog-i-tabbar-dashboard); }
+#tabbar-global .bog-tabbar__item[data-page="hub"][aria-current="page"]::before { -webkit-mask-image: var(--bog-i-tabbar-dashboard-fill); mask-image: var(--bog-i-tabbar-dashboard-fill); }
+#tabbar-global .bog-tabbar__item.is-repaint-a::after, #tabbar-global .bog-tabbar__item.is-repaint-b::after { will-change: auto; }
+
+/* ==========================================================================
+   Kraken-style portfolio chart (from the kraken-chart prototype; engine in chart.js)
+   ========================================================================== */
+/* ---------- Kraken-style chart (gap: bog-ui has Sparkline/Donut, no interactive line chart) ---------- */
+.kc { display: flex; flex-direction: column; }
+.kc__head { display: flex; flex-direction: column; gap: var(--spacing-gap-x-small); }
+.kc__value { font-variant-numeric: tabular-nums; }
+.kc__change { display: flex; align-items: center; gap: var(--spacing-gap-x-small); min-height: 20px; font: var(--label-small-weight) var(--body-medium-size)/var(--body-medium-line-height) var(--font-family-bog); font-variant-numeric: tabular-nums; transition: color .25s ease; }
+.kc__change[data-trend="positive"] { color: var(--text-success); }
+.kc__change[data-trend="negative"] { color: var(--text-error); }
+.kc__arrow { width: 12px; height: 12px; background: currentColor; -webkit-mask: var(--_i) center / contain no-repeat; mask: var(--_i) center / contain no-repeat; transition: transform .25s ease; }
+.kc__change[data-trend="positive"] .kc__arrow { --_i: var(--bog-i-price-up-12); }
+.kc__change[data-trend="negative"] .kc__arrow { --_i: var(--bog-i-price-down-12); }
+.kc__when { color: var(--text-secondary); font-weight: var(--body-medium-weight); }
+
+.kc__chart {
+  position: relative; height: 200px; margin: var(--spacing-gap-large) calc(-1 * var(--spacing-padding-default)) 0;
+  touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none;
+  --kc-up: var(--decorative-green-layer-01); --kc-down: var(--status-error-02);
+  color: var(--kc-up);
+}
+.kc[data-trend="negative"] .kc__chart { color: var(--kc-down); }
+.kc__chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.kc__line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; transition: stroke .25s ease; }
+.kc__line--past { stroke: var(--border-border-03); }
+.kc__area-stop { stop-color: currentColor; }
+.kc__gridline { stroke: var(--text-disabled); stroke-opacity: .55; stroke-width: 1.25; stroke-dasharray: 2 6; stroke-linecap: round; }
+.kc__axis { font: var(--label-small-weight) var(--label-small-size)/1 var(--font-family-bog); fill: var(--text-placeholder); font-variant-numeric: tabular-nums; }
+.kc__halo { fill: currentColor; opacity: .18; }
+.kc__chart[data-scrubbing] .kc__grid { opacity: .5; }
+.kc__grid { transition: opacity .15s ease; }
+.kc__range-row { display: flex; align-items: center; gap: var(--spacing-gap-small); }
+.kc__range-row > .bog-segmented { flex: 1; min-width: 0; }
+.kc__range-row > .kc__cal { flex: none; }
+.date-pick { display: flex; gap: var(--spacing-gap-small); margin-bottom: var(--spacing-gap-medium); }
+.date-pick > .bog-select { flex: 1; min-width: 0; }
+/* the date the wheel is editing: Select border hook set to the selected colour */
+.date-pick > .bog-select[data-open] { --_border: var(--border-selected); }
+.kc__chart[data-past] .kc__pulse { display: none; }
+.kc__base { stroke: var(--text-placeholder); stroke-width: 1; stroke-dasharray: 6 6; transition: opacity .2s ease; }
+.kc__dot { fill: currentColor; stroke: var(--layer-layer-01); stroke-width: 2; }
+.kc__pulse { fill: currentColor; transform-box: fill-box; transform-origin: center; animation: kcPulse 2s ease-out infinite; }
+@keyframes kcPulse { 0% { opacity: .35; transform: scale(1); } 100% { opacity: 0; transform: scale(3.2); } }
+.kc__scrub { stroke: var(--text-primary); stroke-width: 1; }
+.kc__scrub-dot { fill: var(--text-primary); stroke: var(--layer-layer-01); stroke-width: 3; }
+.kc__time { font: var(--label-small-weight) var(--body-small-size)/1 var(--font-family-bog); fill: var(--text-secondary); }
+.kc__chart:not([data-scrubbing]) .kc__scrub-g { opacity: 0; }
+.kc__chart[data-scrubbing] .kc__live-g { opacity: 0; }
+.kc__scrub-g, .kc__live-g { transition: opacity .15s ease; }
+
+.kc__hilo { display: flex; justify-content: space-between; padding-top: var(--spacing-padding-medium); padding-bottom: var(--spacing-padding-medium); }
+.kc__hilo > div { display: flex; flex-direction: column; gap: var(--spacing-gap-2x-small); }
+.kc__hi { align-items: flex-end; }
+.kc__hilo-label { font: var(--label-small-weight) var(--label-small-size)/var(--label-small-line-height) var(--font-family-bog); }
+.kc__hilo-label { display: inline-flex; align-items: center; gap: 2px; }
+/* DS price arrows (12px) instead of ↑ ↓ text arrows, which the font draws long */
+.kc__hilo-label::before { content: ""; width: 12px; height: 12px; background: currentColor; -webkit-mask: var(--_i) center / contain no-repeat; mask: var(--_i) center / contain no-repeat; }
+.kc__hi .kc__hilo-label { --_i: var(--bog-i-price-up-12); }
+.kc__lo .kc__hilo-label { --_i: var(--bog-i-price-down-12); }
+.kc__hi .kc__hilo-label { color: var(--text-success); }
+.kc__lo .kc__hilo-label { color: var(--text-error); }
+.kc__hilo-value { font: var(--label-medium-weight) var(--label-medium-size)/var(--label-medium-line-height) var(--font-family-bog); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+/* Rolling digits (Kraken ticker): each changed digit slides in from the direction of the move */
+.odo { display: inline-flex; overflow: hidden; vertical-align: top; }
+.odo__d { position: relative; display: inline-block; }
+.odo__d > span { display: block; }
+.odo__d > .odo__old { position: absolute; left: 0; top: 0; }
+@keyframes odoInUp { from { transform: translateY(70%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes odoOutUp { from { transform: none; opacity: 1; } to { transform: translateY(-70%); opacity: 0; } }
+@keyframes odoInDown { from { transform: translateY(-70%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes odoOutDown { from { transform: none; opacity: 1; } to { transform: translateY(70%); opacity: 0; } }
+.odo[data-dir="up"] .odo__new { animation: odoInUp .32s cubic-bezier(.2, 0, 0, 1) both; }
+.odo[data-dir="up"] .odo__old { animation: odoOutUp .32s cubic-bezier(.2, 0, 0, 1) both; }
+.odo[data-dir="down"] .odo__new { animation: odoInDown .32s cubic-bezier(.2, 0, 0, 1) both; }
+.odo[data-dir="down"] .odo__old { animation: odoOutDown .32s cubic-bezier(.2, 0, 0, 1) both; }
+/* brief tint on a live tick */
+.bog-amount__value.is-tick-up { color: var(--text-success); }
+.bog-amount__value.is-tick-down { color: var(--text-error); }
+.bog-amount__value { transition: color .6s ease; }
+.date-pick + .bog-wheel-group { margin-top: 0; }
+
+/* «ინდივიდუალური» expands to its holdings */
+.expand-chevron { transition: transform .25s cubic-bezier(.2, 0, 0, 1); }
+[aria-expanded="true"] > .expand-chevron { transform: rotate(180deg); }
+.holdings { display: grid; grid-template-rows: 1fr; overflow: hidden; padding-left: var(--spacing-padding-default); transition: grid-template-rows .3s cubic-bezier(.2, 0, 0, 1); }
+.holdings[data-collapsed] { grid-template-rows: 0fr; }
+.holdings__inner { min-height: 0; }
+.holdings .trend { justify-content: flex-end; font: var(--label-small-weight) var(--body-small-size)/var(--body-small-line-height) var(--font-family-bog); }
+
+/* min / max marked inside the chart (replaces the მინ. / მაქს. row under it) */
+/* grey like the labels and smaller than the live end dot, so only "now" is green */
+.kc__ex-dot { fill: var(--text-placeholder); stroke: var(--layer-layer-01); stroke-width: 2; }
+.kc__ex-label { font: var(--body-medium-weight) var(--body-small-size)/1 var(--font-family-bog); fill: var(--text-placeholder); font-variant-numeric: tabular-nums; }
+.kc__extremes { transition: opacity .15s ease; }
+.kc__chart[data-scrubbing] .kc__extremes { opacity: 0; }
+/* the range row now follows the chart directly */
+.kc__range-row { margin-top: var(--spacing-padding-medium); }
