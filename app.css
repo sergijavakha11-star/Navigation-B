@@ -83,18 +83,18 @@ html.bog-sheet-locked .screen__body { overflow: hidden; }
 /* Investments tab icons: fixed rules (urls resolve against this file, i.e. the prototype root).
    Not set from JS: Safari doesn't repaint a ::before mask changed by script until something else changes. */
 #tabbar-invest .bog-tabbar__item::before { -webkit-mask-size: contain; mask-size: contain; -webkit-mask-position: center; mask-position: center; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
-#tabbar-invest .bog-tabbar__item[data-page="inv-home"]::before { -webkit-mask-image: url(assets/icons/home-24.svg); mask-image: url(assets/icons/home-24.svg); }
+#tabbar-invest .bog-tabbar__item[data-page="inv-home"]::before { -webkit-mask-image: var(--i-home-24); mask-image: var(--i-home-24); }
 /* v2: the separated first action shows the page you came from (Home / My Space / Hub) */
 #tabbar-invest[data-origin="my-space"] .bog-tabbar__item[data-page="inv-home"]::before { -webkit-mask-image: var(--bog-i-tabbar-products); mask-image: var(--bog-i-tabbar-products); }
 #tabbar-invest[data-origin="payments"] .bog-tabbar__item[data-page="inv-home"]::before { -webkit-mask-image: var(--bog-i-tabbar-payment); mask-image: var(--bog-i-tabbar-payment); }
 #tabbar-invest[data-origin="hub"] .bog-tabbar__item[data-page="inv-home"]::before { -webkit-mask-image: var(--bog-i-tabbar-dashboard); mask-image: var(--bog-i-tabbar-dashboard); }
-#tabbar-invest .bog-tabbar__item[data-page="inv-portfolio"]::before { -webkit-mask-image: url(assets/icons/portfolio-24.svg); mask-image: url(assets/icons/portfolio-24.svg); }
-#tabbar-invest .bog-tabbar__item[data-page="inv-portfolio"][aria-current="page"]::before { -webkit-mask-image: url(assets/icons/portfolio-24-fill.svg); mask-image: url(assets/icons/portfolio-24-fill.svg); }
-#tabbar-invest .bog-tabbar__item[data-page="inv-discover"]::before { -webkit-mask-image: url(assets/icons/compass-24.svg); mask-image: url(assets/icons/compass-24.svg); }
-#tabbar-invest .bog-tabbar__item[data-page="inv-discover"][aria-current="page"]::before { -webkit-mask-image: url(assets/icons/compass-24-fill.svg); mask-image: url(assets/icons/compass-24-fill.svg); }
+#tabbar-invest .bog-tabbar__item[data-page="inv-portfolio"]::before { -webkit-mask-image: var(--i-portfolio-24); mask-image: var(--i-portfolio-24); }
+#tabbar-invest .bog-tabbar__item[data-page="inv-portfolio"][aria-current="page"]::before { -webkit-mask-image: var(--i-portfolio-24-fill); mask-image: var(--i-portfolio-24-fill); }
+#tabbar-invest .bog-tabbar__item[data-page="inv-discover"]::before { -webkit-mask-image: var(--i-compass-24); mask-image: var(--i-compass-24); }
+#tabbar-invest .bog-tabbar__item[data-page="inv-discover"][aria-current="page"]::before { -webkit-mask-image: var(--i-compass-24-fill); mask-image: var(--i-compass-24-fill); }
 /* Operations: BOG Icon «Transaction history» (has Outline + Fill, unlike Bank statement) */
-#tabbar-invest .bog-tabbar__item[data-page="inv-trade"]::before { -webkit-mask-image: url(assets/icons/transaction-history-24.svg); mask-image: url(assets/icons/transaction-history-24.svg); }
-#tabbar-invest .bog-tabbar__item[data-page="inv-trade"][aria-current="page"]::before { -webkit-mask-image: url(assets/icons/transaction-history-24-fill.svg); mask-image: url(assets/icons/transaction-history-24-fill.svg); }
+#tabbar-invest .bog-tabbar__item[data-page="inv-trade"]::before { -webkit-mask-image: var(--i-transaction-history-24); mask-image: var(--i-transaction-history-24); }
+#tabbar-invest .bog-tabbar__item[data-page="inv-trade"][aria-current="page"]::before { -webkit-mask-image: var(--i-transaction-history-24-fill); mask-image: var(--i-transaction-history-24-fill); }
 
 /* price up / down arrows under the amount: fixed rules, not the runtime icon lookup */
 .bog-icon[data-icon="price-up-12"] { -webkit-mask-image: var(--bog-i-price-up-12); mask-image: var(--bog-i-price-up-12); }
@@ -328,4 +328,4 @@ html.bog-sheet-locked .screen__body { overflow: hidden; }
 .kc__range-row { margin-top: var(--spacing-padding-medium); }
 
 /* Payments (GEL) page: contacts use the user icon from Figma */
-#payments .bog-avatar[data-type="icon"]::before { -webkit-mask-image: url(assets/icons/user-16.svg); mask-image: url(assets/icons/user-16.svg); }
+#payments .bog-avatar[data-type="icon"]::before { -webkit-mask-image: var(--i-user-16); mask-image: var(--i-user-16); }

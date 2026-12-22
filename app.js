@@ -117,7 +117,7 @@
     return +b.slice(-1) > +a.slice(-1) ? 1 : -1;
   }
 
-  function show(id, how, dir) {
+  function show(id, how, dir, keepScroll) {
     var from = $(current()), to = $(id);
     if (!to || from === to) return;
     to.hidden = false;
@@ -150,7 +150,7 @@
       from.hidden = true;
     }
     var body = to.querySelector(".screen__body");
-    if (body && how !== "pop") body.scrollTop = 0;
+    if (body && how !== "pop" && !keepScroll) body.scrollTop = 0;
     syncTabbars(to);
   }
 
@@ -278,7 +278,18 @@
     stack[stack.length - 1] = fromId;
     show(id, "tab"); stack[stack.length - 1] = id;
   }
+  // B: a tab remembers the inner page you left it on. Home itself always opens at its root.
+  function rememberTab() {
+    if (stack.length > 1 && stack[0] !== "dashboard") { saved[stack[0]] = stack.slice(); lastSaved = stack[0]; }
+  }
+  function restoreTab(root) {
+    var s = saved[root], order = TAB_ORDER.global;
+    delete saved[root];
+    var dir = order.indexOf(ORIGIN[root]) > order.indexOf(ORIGIN[stack[0]]) ? 1 : -1;
+    show(s[s.length - 1], "slide", dir, true); stack = s; syncTabbars($(current()));
+  }
   function goHome() {
+    rememberTab();
     // B: Home sits left of the Investments tabs, so it slides in from the left
     show("dashboard", "slide", -1); stack = ["dashboard"];
   }
@@ -300,16 +311,11 @@
       var target = $(t.dataset.nav);
       // Global tabs reset the stack to that tab
       if (target.dataset.mode === "global") {
-        var root = t.dataset.nav, leavingInvest = $(current()).dataset.mode === "invest";
+        var root = t.dataset.nav;
         if (expanded) { resetExpanded(); leftFromOpenBar = true; }
-        if (leavingInvest) {
-          // keep where you were in Investments under the tab you entered it from
-          saved[stack[0]] = stack.slice(); lastSaved = stack[0];
-        } else if (saved[root] && stack[0] !== root) {
-          // back to that tab: return to the Investments page you left
-          var s = saved[root]; delete saved[root];
-          show(s[s.length - 1], "tab"); stack = s; syncTabbars($(current()));
-          return;
+        if (stack[0] !== root) {
+          rememberTab();
+          if (saved[root]) return restoreTab(root);
         }
         show(root, "tab"); stack = [root];
         return;
